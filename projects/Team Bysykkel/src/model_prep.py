@@ -30,27 +30,47 @@ def split_tune(df):
     return df[df["month"] <= 7].copy(), df[df["month"] == 8].copy()
 
 
+def _hour_means(fit_rows, rows):
+    """station_hour_mean and baseline_pred for `rows`, computed from `fit_rows` only.
+
+    Combinations not seen in fit_rows get the overall mean of fit_rows
+    (the baseline uses its own fallbacks: station mean, then overall mean).
+    """
+    station_hour = fit_rows.groupby(["station_id", "hour"])["departures"].mean()
+    keys = pd.MultiIndex.from_frame(rows[["station_id", "hour"]])
+    sh_mean = (pd.Series(station_hour.reindex(keys).to_numpy(), index=rows.index)
+                 .fillna(fit_rows["departures"].mean()))
+    return sh_mean, predict_baseline(fit_baseline(fit_rows), rows)
+
+
 def add_station_features(train, other):
     """Adds station_mean, station_hour_mean and baseline_pred to both tables,
     computed from train only.
 
-    Stations (or station + hour) not seen in train get the overall train mean.
+    For the TRAINING rows, station_hour_mean and baseline_pred are computed
+    "out-of-fold" per month: each training month gets the values from the OTHER
+    training months. Otherwise a row's own departures would be part of its own
+    feature, and the model would learn to trust that feature too much.
+    The other rows (validation/test) use all training months.
+
+    Stations not seen in train get the overall train mean.
     Returns (train, other) with the new columns.
     """
-    overall = train["departures"].mean()
-    lookup = fit_baseline(train)
-    station_mean = train.groupby("station_id")["departures"].mean().rename("station_mean")
-    station_hour = (train.groupby(["station_id", "hour"])["departures"].mean()
-                         .rename("station_hour_mean"))
-
-    out = []
+    train, other = train.copy(), other.copy()
+    station_mean = train.groupby("station_id")["departures"].mean()
     for df in (train, other):
-        df = (df.merge(station_mean, left_on="station_id", right_index=True, how="left")
-                .merge(station_hour, left_on=["station_id", "hour"], right_index=True, how="left"))
-        df[["station_mean", "station_hour_mean"]] = df[["station_mean", "station_hour_mean"]].fillna(overall)
-        df["baseline_pred"] = predict_baseline(lookup, df)
-        out.append(df)
+        df["station_mean"] = df["station_id"].map(station_mean).fillna(train["departures"].mean())
+
+    # Training rows: out-of-fold per month
+    for m in sorted(train["month"].unique()):
+        in_month = train["month"] == m
+        sh_mean, base = _hour_means(train[~in_month], train[in_month])
+        train.loc[in_month, "station_hour_mean"] = sh_mean
+        train.loc[in_month, "baseline_pred"] = base
+
+    # Validation/test rows: all training months
+    other["station_hour_mean"], other["baseline_pred"] = _hour_means(train, other)
 
     unseen = set(other["station_id"]) - set(train["station_id"])
     print(f"  Stations not in train (use overall mean): {len(unseen)}")
-    return out[0], out[1]
+    return train, other

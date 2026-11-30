@@ -21,7 +21,8 @@ def fit_baseline(train):
 
 def predict_baseline(lookup, df):
     """Returns one prediction per row in df (a pandas Series with the same index)."""
-    pred = df[KEYS].merge(lookup["station_weekday_hour"], left_on=KEYS,
-                          right_index=True, how="left")["pred"]
+    merged = df[KEYS].merge(lookup["station_weekday_hour"], left_on=KEYS,
+                            right_index=True, how="left")
+    pred = pd.Series(merged["pred"].to_numpy(), index=df.index)  # keep df's row order and index
     station = df["station_id"].map(lookup["station"])
     return pred.fillna(station).fillna(lookup["overall"])
