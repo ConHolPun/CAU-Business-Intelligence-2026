@@ -2,11 +2,13 @@
 
 One row = one station in one hour. Hours without departures get 0 (only in the period
 the station was in use, i.e. between the first and last trip from or to the station).
+Hours 01–04 (Norwegian time) are removed, because the system is closed at night.
 
 Saved as:
   data/processed/station_hour_weather.parquet
   data/processed/station_hour_weather.csv
 """
+import holidays
 import pandas as pd
 
 from config import LOCAL_TZ, PROCESSED_DIR
@@ -59,9 +61,16 @@ def main():
     table["weekday"] = table["hour_local"].dt.day_of_week  # 0 = Monday
     table["is_weekend"] = table["weekday"] >= 5
     table["month"] = table["hour_local"].dt.month
+    table["is_holiday"] = table["date"].isin(holidays.Norway(years=2025))
+
+    # The system is closed at night: in hours 01–04 there are only 19 trips in total
+    # in the whole season. We use this fixed rule (not "closed" computed from the data).
+    closed = table["hour"].isin([1, 2, 3, 4])
+    rows_closed = int(closed.sum())
+    table = table[~closed]
 
     cols = ["station_id", "station_name", "latitude", "longitude",
-            "hour_utc", "hour_local", "date", "hour", "weekday", "is_weekend", "month",
+            "hour_utc", "hour_local", "date", "hour", "weekday", "is_weekend", "is_holiday", "month",
             "departures", "temperature_c", "precipitation_mm", "wind_speed_ms"]
     table = table[cols].sort_values(["station_id", "hour_utc"]).reset_index(drop=True)
 
@@ -72,6 +81,8 @@ def main():
     print(f"Rows: {len(table):,}  |  stations: {table['station_id'].nunique()}  |  "
           f"total departures: {table['departures'].sum():,}")
     print(f"Share of hours with 0 departures: {(table['departures'] == 0).mean():.1%}")
+    print(f"Rows removed for closed hours (01–04): {rows_closed:,}")
+    print(f"Holiday rows: {table['is_holiday'].sum():,}")
     print(f"Rows without weather: {table['temperature_c'].isna().sum():,}")
     print(table.head().to_string())
 

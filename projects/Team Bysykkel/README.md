@@ -30,10 +30,11 @@ python run_all.py
 3. Checks the data → `reports/data_check.md`, `reports/stations.csv`
 4. Builds the final table → `data/processed/station_hour_weather.parquet`
 
-**The table:** one row per station per hour, with station id, name and location, time (UTC and Norwegian time), hour, weekday, month, `departures` (trips started), `temperature_c`, `precipitation_mm` and `wind_speed_ms`.
+**The table:** one row per station per hour, with station id, name and location, time (UTC and Norwegian time), hour, weekday, month, `is_holiday` (Norwegian public holiday), `departures` (trips started), `temperature_c`, `precipitation_mm` and `wind_speed_ms`.
 
 **Notes:**
 - All times are converted to Norwegian time.
+- Hours 01–04 are removed because the system is closed at night (19 trips in total in the whole period).
 - Data and `.env` are not pushed to GitHub. Run the scripts to get the data.
 - Sources: Oslo Bysykkel open data (NLOD) and MET Norway Frost API (CC BY 4.0).
 
