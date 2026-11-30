@@ -5,13 +5,10 @@ training rows only. Otherwise the model would see the future.
 """
 import pandas as pd
 
-from baseline import fit_baseline, predict_baseline
 from config import PROCESSED_DIR
 
-# baseline_pred = the baseline's forecast (station + weekday + hour average). With it,
-# the forest can start from the baseline and adjust it, instead of learning it from scratch.
 FEATURES_A = ["hour", "weekday", "month", "is_weekend", "is_holiday",
-              "latitude", "longitude", "station_mean", "station_hour_mean", "baseline_pred"]
+              "latitude", "longitude", "station_mean", "station_hour_mean"]
 WEATHER = ["temperature_c", "precipitation_mm", "wind_speed_ms"]
 FEATURES_B = FEATURES_A + WEATHER
 
@@ -30,47 +27,24 @@ def split_tune(df):
     return df[df["month"] <= 7].copy(), df[df["month"] == 8].copy()
 
 
-def _hour_means(fit_rows, rows):
-    """station_hour_mean and baseline_pred for `rows`, computed from `fit_rows` only.
-
-    Combinations not seen in fit_rows get the overall mean of fit_rows
-    (the baseline uses its own fallbacks: station mean, then overall mean).
-    """
-    station_hour = fit_rows.groupby(["station_id", "hour"])["departures"].mean()
-    keys = pd.MultiIndex.from_frame(rows[["station_id", "hour"]])
-    sh_mean = (pd.Series(station_hour.reindex(keys).to_numpy(), index=rows.index)
-                 .fillna(fit_rows["departures"].mean()))
-    return sh_mean, predict_baseline(fit_baseline(fit_rows), rows)
-
-
 def add_station_features(train, other):
-    """Adds station_mean, station_hour_mean and baseline_pred to both tables,
-    computed from train only.
+    """Adds station_mean and station_hour_mean to both tables, computed from train only.
 
-    For the TRAINING rows, station_hour_mean and baseline_pred are computed
-    "out-of-fold" per month: each training month gets the values from the OTHER
-    training months. Otherwise a row's own departures would be part of its own
-    feature, and the model would learn to trust that feature too much.
-    The other rows (validation/test) use all training months.
-
-    Stations not seen in train get the overall train mean.
+    Stations (or station + hour) not seen in train get the overall train mean.
     Returns (train, other) with the new columns.
     """
-    train, other = train.copy(), other.copy()
-    station_mean = train.groupby("station_id")["departures"].mean()
+    overall = train["departures"].mean()
+    station_mean = train.groupby("station_id")["departures"].mean().rename("station_mean")
+    station_hour = (train.groupby(["station_id", "hour"])["departures"].mean()
+                         .rename("station_hour_mean"))
+
+    out = []
     for df in (train, other):
-        df["station_mean"] = df["station_id"].map(station_mean).fillna(train["departures"].mean())
-
-    # Training rows: out-of-fold per month
-    for m in sorted(train["month"].unique()):
-        in_month = train["month"] == m
-        sh_mean, base = _hour_means(train[~in_month], train[in_month])
-        train.loc[in_month, "station_hour_mean"] = sh_mean
-        train.loc[in_month, "baseline_pred"] = base
-
-    # Validation/test rows: all training months
-    other["station_hour_mean"], other["baseline_pred"] = _hour_means(train, other)
+        df = (df.merge(station_mean, left_on="station_id", right_index=True, how="left")
+                .merge(station_hour, left_on=["station_id", "hour"], right_index=True, how="left"))
+        df[["station_mean", "station_hour_mean"]] = df[["station_mean", "station_hour_mean"]].fillna(overall)
+        out.append(df)
 
     unseen = set(other["station_id"]) - set(train["station_id"])
     print(f"  Stations not in train (use overall mean): {len(unseen)}")
-    return train, other
+    return out[0], out[1]
