@@ -56,6 +56,7 @@ python run_all.py
 | `05d_august_checks.py` | Checks on August: bias, same rows, holidays, plot | `august_bias.csv`, `august_daily_totals.png` |
 | `06_models_final.py` | **Final run:** train Apr–Aug, predict Sep–Oct once | `test_results.csv`, `predictions_test.csv`, `feature_importance_B.csv` |
 | `07_weather_sensitivity.py` | The 10 most and 10 least weather-sensitive stations | `weather_sensitive_stations.csv` |
+| `08_weather_ablation.py` | Weather ablation on Sep–Oct (same setup as 06): A, A + temperature, A + precipitation, A + wind, B | `ablation_results.csv` |
 
 **Outdated results** (made with `month` as a feature, before the final method was chosen; kept for the history, do not use them for the final numbers):
 - `results/august_validation.csv` and `results/chosen_settings.json` from `05_models_tune.py`
