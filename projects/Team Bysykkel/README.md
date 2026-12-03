@@ -67,6 +67,49 @@ python run_all.py
 - Without `month`, the temperature also works as a signal for the season (cold April and October have fewer trips). Part of what model B gains comes from this, not only from the weather on the day.
 - In the weather-sensitivity list, stations with very few trips get extreme ratios (for example Krohgstøtten hospital, 17 trips in the training months). Stations with fewer than 500 trips in the training months are therefore left out.
 
+### Evaluation and business numbers
+
+All of this uses the saved test predictions (`results/predictions_test.csv`), so no model is trained again. The business functions are in `src/metrics.py`, so the results table, the figures and the dashboard use the same rules.
+
+**Business numbers for "Tomorrow's refill plan"** (all for all test days, rainy days and dry days)
+- **Right stops per day:** of the 20 stations the plan sends the vans to, how many were in that day's real top 20. Precision@20 = right stops / 20.
+- **Demand covered:** real pickups at the plan's 20 stations divided by real pickups at the real top 20.
+- **Daily total error:** how far the forecast of the city's total pickups is from the real total. **Bias:** positive = the plan expected too many.
+- **Rainy day:** at least 1 mm of rain summed over the open hours (19 of the 61 test days).
+
+**Scripts** (run from the `src` folder, after `06_models_final.py` and `08_weather_ablation.py`)
+
+| Script | What it does | Output |
+|---|---|---|
+| `09_business_numbers.py` | Business numbers for all methods. Checks that they match `test_results.csv` | `results/business_results.csv`, `results/business_per_day.csv` |
+| `10_problem_size.py` | Problem size for the service slide: hours with 0 pickups at the 50 busiest stations, training months only | `results/problem_size.csv` |
+| `11_figures.py` | The five result figures | `results/figures/fig1`–`fig5` |
+| `12_results_table.py` | The results table (prediction, ranking, task success) and the weather ablation table | `reports/results_table.md`, `results/results_table.csv`, `results/ablation_table.csv` |
+
+**Main results** (test months Sep–Oct; full tables in `reports/results_table.md`)
+
+| | Baseline | Model A | Model B |
+|---|---:|---:|---:|
+| MAE (main measure) | 0.721 | 0.716 | 0.663 |
+| MAE, rainy hours | 0.666 | 0.679 | 0.508 |
+| Right stops of 20 | 13.3 | 13.6 | 13.4 |
+| Daily total error | 970 | 1,026 | 397 |
+| Daily total error, rainy days | 1,417 | 1,573 | 559 |
+
+In short: the weather does not change **where** to refill (about 13 of 20 stations are right with or without it, because rain lowers pickups at almost all stations at once). It changes **how much**: the error in tomorrow's city total falls from about 970 to about 400 pickups a day.
+
+**Figures** (`results/figures/`, same color per method everywhere: grey = baseline, blue = model A, orange = model B)
+- `fig1_mae.png`: MAE per method
+- `fig2_mae_rain_dry.png`: MAE in rainy and dry hours
+- `fig3_daily_total_error.png`: error in the city's total per day (**how much**)
+- `fig4_daily_totals.png`: the city's total pickups per day, real vs baseline vs model B, rainy days shaded
+- `fig5_right_stops.png`: right stops of 20 (**where**)
+
+**Evaluation notes:**
+- **Problem size:** about 11,100 hours per month where one of the 50 busiest stations had 0 pickups, about 6,400 of them in daytime (07–21). 0 pickups is not proof of an empty station (it can be a quiet hour), so this is an upper bound. Use the daytime number.
+- All methods have a positive bias: they expect too many pickups, because the test months (autumn) are quieter than the training months. Model B has the smallest bias.
+- No NDCG: the decision is which 20 stations the vans visit, not the order inside the list. Recall@20 is the same number as Precision@20 here, because both lists have 20 stations.
+
 ## Deliverables
 
 - Proposal
