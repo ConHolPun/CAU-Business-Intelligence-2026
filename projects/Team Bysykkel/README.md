@@ -98,12 +98,22 @@ All of this uses the saved test predictions (`results/predictions_test.csv`), so
 
 In short: the weather does not change **where** to refill (about 13 of 20 stations are right with or without it, because rain lowers pickups at almost all stations at once). It changes **how much**: the error in tomorrow's city total falls from about 970 to about 400 pickups a day.
 
-**Figures** (`results/figures/`, same color per method everywhere: grey = baseline, blue = model A, orange = model B)
+**Figures** (`results/figures/`, same color per method everywhere: grey = baseline, blue = model A, red = model B)
 - `fig1_mae.png`: MAE per method
 - `fig2_mae_rain_dry.png`: MAE in rainy and dry hours
 - `fig3_daily_total_error.png`: error in the city's total per day (**how much**)
 - `fig4_daily_totals.png`: the city's total pickups per day, real vs baseline vs model B, rainy days shaded
 - `fig5_right_stops.png`: right stops of 20 (**where**)
+
+**Dashboard "Tomorrow's refill plan"** (`app/app.py`)
+
+Pick a day in the test period and see the plan the operations team would have got the evening before: the city total (how much), the 20 stations to refill first with the weather effect per station (where), a map, how good the plan turned out to be, and a line on uncertainty. It reads only saved files, so no Frost key is needed. Start it from this folder:
+
+```bash
+streamlit run app/app.py
+```
+
+Good days to show: Tue 21 Oct and Sat 4 Oct (rainy, model B is much closer than the old plan) and a dry day for comparison.
 
 **Evaluation notes:**
 - **Problem size:** about 11,100 hours per month where one of the 50 busiest stations had 0 pickups, about 6,400 of them in daytime (07–21). 0 pickups is not proof of an empty station (it can be a quiet hour), so this is an upper bound. Use the daytime number.

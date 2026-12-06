@@ -25,7 +25,7 @@ FIG_DIR = RESULTS_DIR / "figures"
 # One fixed color per method, the same in every figure.
 METHODS = {"Baseline": ("Baseline (old plan)", "#9c9c9c"),
            "RF A": ("Model A (no weather)", "#257de0"),
-           "RF B": ("Model B (with weather)", "#f47230")}
+           "RF B": ("Model B (with weather)", "#ff4b4b")}
 INK, INK_2, GRID = "#191919", "#666666", "#e5e5e5"
 
 plt.rcParams.update({
