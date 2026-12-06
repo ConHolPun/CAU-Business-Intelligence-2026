@@ -85,6 +85,7 @@ All of this uses the saved test predictions (`results/predictions_test.csv`), so
 | `10_problem_size.py` | Problem size for the service slide: hours with 0 pickups at the 50 busiest stations, training months only | `results/problem_size.csv` |
 | `11_figures.py` | The five result figures | `results/figures/fig1`–`fig5` |
 | `12_results_table.py` | The results table (prediction, ranking, task success) and the weather ablation table | `reports/results_table.md`, `results/results_table.csv`, `results/ablation_table.csv` |
+| `13_error_analysis.py` | Error analysis: the 10 biggest misses, stations with the biggest errors, possibly empty stations, busy vs quiet and centre vs outer stations, and days won | `reports/error_analysis.md`, `results/error_analysis/` |
 
 **Main results** (test months Sep–Oct; full tables in `reports/results_table.md`)
 
@@ -118,6 +119,7 @@ Good days to show: Tue 21 Oct and Sat 4 Oct (rainy, model B is much closer than 
 **Evaluation notes:**
 - **Problem size:** about 11,100 hours per month where one of the 50 busiest stations had 0 pickups, about 6,400 of them in daytime (07–21). 0 pickups is not proof of an empty station (it can be a quiet hour), so this is an upper bound. Use the daytime number.
 - All methods have a positive bias: they expect too many pickups, because the test months (autumn) are quieter than the training months. Model B has the smallest bias.
+- **Error analysis** (`reports/error_analysis.md`): the 10 biggest misses are all weekday hours without rain, mostly at 08 or 16, so probably events or one-off peaks that neither history nor weather can see. 296 daytime hours at the 50 busiest stations had 0 pickups while model B expected 3 or more (possibly empty stations). Stations far from the centre have smaller errors in pickups but larger errors compared with their demand. Model B's city total is closer than the baseline's on 52 of 61 days (17 of 19 rainy days).
 - No NDCG: the decision is which 20 stations the vans visit, not the order inside the list. Recall@20 is the same number as Precision@20 here, because both lists have 20 stations.
 
 ## Deliverables
