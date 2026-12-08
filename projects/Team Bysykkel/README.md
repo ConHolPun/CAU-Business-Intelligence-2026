@@ -19,6 +19,30 @@ We forecast how many bikes are picked up at each Oslo City Bike station per hour
 | Anja Pedersen | Method lead |
 | Aurora Nordseth Fredriksen | Evaluation and demo lead |
 
+## Methodology
+
+- **Data:** all Oslo City Bike trips from April to October 2025 and hourly weather from Oslo Blindern, combined into one table with the number of pickups per station per hour.
+- **Split by time:** the models learn from April to August and are tested once on September and October. All settings were chosen on August.
+- **Baseline (the old plan):** the average pickups for the same station, weekday and hour.
+- **Model A:** a Random Forest that uses the time, the station and recent history, but no weather.
+- **Model B:** the same model with temperature, precipitation and wind added. The weather is the only difference between A and B.
+- **Measures:** MAE per station and hour (main measure), right stations of 20 (Precision@20), and the error in the city's total pickups per day.
+
+## Key results
+
+Test period September and October 2025:
+
+| | Baseline | Model A (no weather) | Model B (with weather) |
+|---|---:|---:|---:|
+| MAE | 0.721 | 0.716 | 0.663 |
+| MAE, rainy hours | 0.666 | 0.679 | 0.508 |
+| Right stations of 20 | 13.3 | 13.6 | 13.4 |
+| Error in the city total per day | 970 | 1,026 | 397 |
+
+The weather does not change which stations to refill first, but it makes the forecast of tomorrow's city total much closer. The full results are in `reports/results_table.md`, and the figures are in `results/figures/`.
+
+![Dashboard: Tomorrow's refill plan](results/figures/dashboard_screenshot.png)
+
 ## Code and reproducibility
 
 ### Setup
@@ -71,21 +95,6 @@ streamlit run app/app.py
 - `05_models_tune.py` and `05b_compare_models.py` are earlier experiments and do not need to be run.
 
 All results are saved in `results/` and `reports/`.
-
-### Example results
-
-Test period September and October 2025:
-
-| | Baseline | Model A (no weather) | Model B (with weather) |
-|---|---:|---:|---:|
-| MAE | 0.721 | 0.716 | 0.663 |
-| MAE, rainy hours | 0.666 | 0.679 | 0.508 |
-| Right stations of 20 | 13.3 | 13.6 | 13.4 |
-| Error in the city total per day | 970 | 1,026 | 397 |
-
-The full results are in `reports/results_table.md`, and the figures are in `results/figures/`.
-
-![Dashboard: Tomorrow's refill plan](results/figures/dashboard_screenshot.png)
 
 ## Deliverables
 
