@@ -6,7 +6,7 @@ Business Intelligence, Fall 2026, Chung-Ang University
 
 We forecast how many bikes are picked up at each Oslo City Bike station per hour, with and without weather data.
 
-**Research question:** Can weather data make the demand forecast per station more accurate, so the operator can plan the refilling of bikes better?
+**Research question:** Can weather data make the demand forecast per station more accurate, so the operator can rebalance bikes better?
 
 **Service:** "Tomorrow's refill plan". Every evening the operations team gets the expected number of pickups in the whole city tomorrow, the 20 stations to refill first, and what the weather changes compared with a normal day.
 
