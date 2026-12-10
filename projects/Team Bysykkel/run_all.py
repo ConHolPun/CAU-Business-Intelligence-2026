@@ -1,4 +1,4 @@
-"""Run the whole data step in order: download trips, download weather, check, build table."""
+# Runs the data steps in order: download trips and weather, check the data, build the table
 import runpy
 import sys
 from pathlib import Path

@@ -1,18 +1,6 @@
-"""Step 6: FINAL RUN. Train on Apr–Aug, predict Sep–Oct once.
-
-Models (all without month, with the two lag features, see model_prep.py):
-  Baseline              average for the same station, weekday and hour
-  Model A / B           Random Forest + lag, without / with weather (main model)
-  HGB A / B             HistGradientBoosting (poisson) + lag, without / with weather
-                        (robustness check)
-Settings come from results/lag_chosen_settings.json (chosen on August in 05c).
-A and B are identical except for the weather columns.
-
-Saved as:
-  results/predictions_test.csv     one row per station and hour in Sep–Oct
-  results/test_results.csv         all measures per method
-  results/feature_importance_B.csv Random Forest model B
-"""
+# Step 6: the final run. Train on Apr-Aug and predict Sep-Oct once, with the settings from 05c.
+# Model A and B are the same Random Forest, B also gets the weather. HGB (poisson) is the robustness check.
+# Saves results/predictions_test.csv, results/test_results.csv and results/feature_importance_B.csv
 import importlib
 import json
 import time
@@ -26,8 +14,7 @@ from metrics import busiest_stations, evaluate
 from model_prep import (FEATURES_A, FEATURES_B, LAGS, add_lag_features,
                         add_station_features, load_table, split)
 
-# Temporary day-level helpers (Aurora will make the real ones in metrics.py).
-# The file names start with a digit, so they are imported like this.
+# Helpers from 05b and 05c (the file names start with a digit, so we need importlib)
 top20_hits = importlib.import_module("05b_compare_models").top20_hits
 _lag_script = importlib.import_module("05c_lag_features")
 daily_total_mae, rain_days = _lag_script.daily_total_mae, _lag_script.rain_days
@@ -38,13 +25,15 @@ FEATURES_B_LAG = FEATURES_B + LAGS
 RF_BASE = {"n_estimators": 100, "max_samples": 0.3, "n_jobs": -1, "random_state": 42}
 HGB_BASE = {"loss": "poisson", "max_iter": 300, "random_state": 42, "early_stopping": False}
 
-METHODS = {"Baseline": "pred_baseline",
-           "RF A": "pred_A", "RF B": "pred_B",
-           "HGB-poisson A": "pred_hgb_A", "HGB-poisson B": "pred_hgb_B"}
+METHODS = {
+    "Baseline": "pred_baseline",
+    "RF A": "pred_A", "RF B": "pred_B",
+    "HGB-poisson A": "pred_hgb_A", "HGB-poisson B": "pred_hgb_B",
+}
 
 
+# Mean of predicted minus real city total per day, for all, rainy and dry days
 def daily_bias(df, pred_col):
-    """Mean of (predicted - actual) city total per day: all, rainy and dry days."""
     daily = df.groupby("date")[["departures", pred_col]].sum()
     err = daily[pred_col] - daily["departures"]
     rain = rain_days(df).reindex(daily.index)
@@ -74,23 +63,24 @@ def main():
     test["pred_baseline"] = predict_baseline(fit_baseline(train), test)
     _, test["pred_A"] = fit_predict(RandomForestRegressor(**rf_settings), train, test, FEATURES_A_LAG, "RF A")
     rf_b, test["pred_B"] = fit_predict(RandomForestRegressor(**rf_settings), train, test, FEATURES_B_LAG, "RF B")
-    _, test["pred_hgb_A"] = fit_predict(HistGradientBoostingRegressor(**hgb_settings), train, test,
-                                        FEATURES_A_LAG, "HGB A")
-    _, test["pred_hgb_B"] = fit_predict(HistGradientBoostingRegressor(**hgb_settings), train, test,
-                                        FEATURES_B_LAG, "HGB B")
+    _, test["pred_hgb_A"] = fit_predict(
+        HistGradientBoostingRegressor(**hgb_settings), train, test, FEATURES_A_LAG, "HGB A")
+    _, test["pred_hgb_B"] = fit_predict(
+        HistGradientBoostingRegressor(**hgb_settings), train, test, FEATURES_B_LAG, "HGB B")
 
-    # --- All measures in one table ---
+    # All the measures in one table
     table = evaluate(test, METHODS, busy_ids)
     extra = []
     for name, col in METHODS.items():
         t_all, t_rain, t_dry = top20_hits(test, col)
         d_all, d_rain, d_dry = daily_total_mae(test, col)
         b_all, b_rain, b_dry = daily_bias(test, col)
-        extra.append({"method": name,
-                      "top20_all": t_all, "top20_rain_days": t_rain, "top20_dry_days": t_dry,
-                      "daily_MAE_all": d_all, "daily_MAE_rain_days": d_rain, "daily_MAE_dry_days": d_dry,
-                      "bias_per_day_all": b_all, "bias_per_day_rain_days": b_rain,
-                      "bias_per_day_dry_days": b_dry})
+        extra.append({
+            "method": name,
+            "top20_all": t_all, "top20_rain_days": t_rain, "top20_dry_days": t_dry,
+            "daily_MAE_all": d_all, "daily_MAE_rain_days": d_rain, "daily_MAE_dry_days": d_dry,
+            "bias_per_day_all": b_all, "bias_per_day_rain_days": b_rain, "bias_per_day_dry_days": b_dry,
+        })
     table = table.join(pd.DataFrame(extra).set_index("method")).round(4)
     table.to_csv(RESULTS_DIR / "test_results.csv")
 
@@ -101,7 +91,7 @@ def main():
     print("\nTest results, Sep–Oct (MAE lower is better, top 20 hits higher is better):")
     print(table.to_string())
 
-    # --- Predictions file for Aurora's business numbers and the dashboard ---
+    # Predictions file for the business numbers and the dashboard
     preds = pd.DataFrame({
         "station_id": test["station_id"],
         "station_name": test["station_name"],
@@ -115,7 +105,7 @@ def main():
     print(f"\nSaved {path.name}: {len(preds):,} rows, {path.stat().st_size / 1e6:.1f} MB")
 
     importance = (pd.Series(rf_b.feature_importances_, index=FEATURES_B_LAG, name="importance")
-                    .sort_values(ascending=False).round(4))
+                  .sort_values(ascending=False).round(4))
     importance.to_csv(RESULTS_DIR / "feature_importance_B.csv", index_label="feature")
     print("\nFeature importance, RF model B:")
     print(importance.to_string())

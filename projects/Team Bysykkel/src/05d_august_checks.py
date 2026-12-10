@@ -1,14 +1,6 @@
-"""Step 5d: Checks on the August predictions from 05c (no new models).
-
-(a) Mean predicted vs actual departures per hour and per day: is any method
-    systematically too high or too low?
-(b) Plot of actual vs predicted city total per day → results/august_daily_totals.png
-(c) Are all methods evaluated on exactly the same rows?
-(d) Why can a model be better per hour but worse on the city total per day?
-(e) Holidays in the period, and is is_holiday correct?
-
-Run 05c_lag_features.py first (it saves data/processed/august_predictions_lag.parquet).
-"""
+# Step 5d: checks on the August predictions from 05c, no new models.
+# Bias per day, a plot of the city total, same rows for all methods, and the holidays.
+# Run 05c_lag_features.py first
 import datetime as dt
 from pathlib import Path
 
@@ -42,14 +34,16 @@ def check_bias(val, daily, rain):
     rows = []
     for name, col in METHODS.items():
         err = daily[col] - daily["departures"]
-        rows.append({"method": name,
-                     "mean_per_hour": val[col].mean(),
-                     "mean_per_day": daily[col].mean(),
-                     "bias_per_day": err.mean(),
-                     "bias_%": 100 * err.mean() / daily["departures"].mean(),
-                     "bias_rain_days": err[rain].mean(),
-                     "bias_dry_days": err[~rain].mean(),
-                     "days_too_low": int((err < 0).sum())})
+        rows.append({
+            "method": name,
+            "mean_per_hour": val[col].mean(),
+            "mean_per_day": daily[col].mean(),
+            "bias_per_day": err.mean(),
+            "bias_%": 100 * err.mean() / daily["departures"].mean(),
+            "bias_rain_days": err[rain].mean(),
+            "bias_dry_days": err[~rain].mean(),
+            "days_too_low": int((err < 0).sum()),
+        })
     table = pd.DataFrame(rows).set_index("method")
     print(f"    Actual: {val['departures'].mean():.4f} per station-hour, "
           f"{daily['departures'].mean():,.0f} per day "
@@ -60,18 +54,19 @@ def check_bias(val, daily, rain):
     table.round(4).to_csv(RESULTS_DIR / "august_bias.csv")
 
 
+# Real vs predicted city total per day, with the rainy days shaded
 def plot_daily(daily, rain):
-    """Actual vs predicted city total per day, rainy days shaded."""
     ink, ink2, grid = "#191919", "#666666", "#e6e6e6"
-    series = [("Baseline", "pred_baseline", "#257de0"),
-              ("RF B + lag", "pred_RF_B_lag", "#f47230"),
-              ("HGB-poisson B + lag", "pred_HGB_B_lag", "#00b894")]
+    series = [
+        ("Baseline", "pred_baseline", "#257de0"),
+        ("RF B + lag", "pred_RF_B_lag", "#f47230"),
+        ("HGB-poisson B + lag", "pred_HGB_B_lag", "#00b894"),
+    ]
     days = pd.to_datetime(daily.index)
 
     fig, ax = plt.subplots(figsize=(11, 5), dpi=150)
     for d in days[rain.reindex(daily.index).to_numpy()]:
-        ax.axvspan(d - pd.Timedelta(hours=12), d + pd.Timedelta(hours=12),
-                   color="#eef3f8", zorder=0, lw=0)
+        ax.axvspan(d - pd.Timedelta(hours=12), d + pd.Timedelta(hours=12), color="#eef3f8", zorder=0, lw=0)
     ax.plot(days, daily["departures"], color=ink, lw=2.5, marker="o", ms=4, label="Actual", zorder=4)
     for name, col, color in series:
         ax.plot(days, daily[col], color=color, lw=2, label=name, zorder=3)
@@ -108,8 +103,8 @@ def check_rows(val):
     print("    All methods are columns in one table, so every measure uses the same rows.")
 
 
+# The hourly MAE ignores the sign of the errors, while the daily total adds them up
 def explain_hour_vs_day(val, daily, rain):
-    """Hourly MAE ignores the sign of the errors, the daily total adds them up."""
     print("\n(d) Per hour vs city total per day, HGB-poisson A vs B")
     for name, col in [("HGB-poisson A", "pred_HGB_A"), ("HGB-poisson B", "pred_HGB_B")]:
         hour_err = val[col] - val["departures"]
@@ -117,7 +112,6 @@ def explain_hour_vs_day(val, daily, rain):
         print(f"    {name:14} hourly MAE {hour_err.abs().mean():.4f}  |  "
               f"daily total: MAE {day_err.abs().mean():6,.0f}, bias {day_err.mean():+6,.0f}  "
               f"(rainy {day_err[rain].mean():+6,.0f}, dry {day_err[~rain].mean():+6,.0f})")
-    # Where does B differ from A? Sum of (B - A) predictions per day
     diff = daily["pred_HGB_B"] - daily["pred_HGB_A"]
     print(f"    B minus A, predicted trips per day: rainy days {diff[rain].mean():+,.0f}, "
           f"dry days {diff[~rain].mean():+,.0f}")

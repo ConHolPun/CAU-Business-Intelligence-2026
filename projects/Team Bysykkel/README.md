@@ -90,19 +90,22 @@ streamlit run app/app.py
 
 - `run_all.py` downloads the trip and weather data, checks it and builds the table in `data/processed/`.
 - `05c` and `05d` choose the model settings on August. The chosen settings are saved in `results/lag_chosen_settings.json`, so you can skip these two and start at `06`.
-- `06` to `08` train the models and make the test predictions.
+- `06` trains the models and makes the test predictions, `07` finds the weather-sensitive stations and `08` runs the weather ablation.
 - `09` to `13` make the business numbers, figures, result tables and error analysis.
 - `05_models_tune.py` and `05b_compare_models.py` are earlier experiments and do not need to be run.
+- With another version of scikit-learn, the HGB robustness check can give slightly different numbers.
 
 All results are saved in `results/` and `reports/`.
 
 ## Deliverables
 
 - Proposal: `slides/Team_Bysykkel_Proposal.pdf`
-- Source code: `run_all.py`, `src/` and `app/`
 - Presentation: `slides/Team_Bysykkel_Status_Week15.pdf`
+- Source code: `run_all.py`, `src/` and `app/`, with the run instructions above
+- Demo video: [Tomorrow's refill plan on Google Drive](https://drive.google.com/file/d/1xZbfoGPYhzHw0Fwtv1Uk2WD2IMPmVe2b/view?usp=sharing)
 - Final report: `reports/Final_report.pdf`
-- Demo video: link
+- Supporting files: data checks in `reports/data_check.md`, environment in `requirements.txt`, figures in `results/figures/` and the experiment log in `reports/experiment_log.md`
+- Contributions: the team table above and Table 7 in the final report
 
 ## Data and licensing
 

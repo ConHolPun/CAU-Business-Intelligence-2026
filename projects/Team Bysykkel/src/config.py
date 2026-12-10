@@ -1,4 +1,4 @@
-"""Shared settings for the whole project."""
+# Paths and settings shared by the scripts
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -7,16 +7,15 @@ WEATHER_DIR = ROOT / "data" / "raw" / "weather"
 PROCESSED_DIR = ROOT / "data" / "processed"
 REPORTS_DIR = ROOT / "reports"
 
-# Period (Norwegian time): 1 April 2025 00:00 to 1 November 2025 00:00
+# Period in Norwegian time, the end is not included
 LOCAL_TZ = "Europe/Oslo"
 START_LOCAL = "2025-04-01 00:00"
-END_LOCAL = "2025-11-01 00:00"  # not included
+END_LOCAL = "2025-11-01 00:00"
 
-# Trip data: one file per month
 TRIP_MONTHS = ["04", "05", "06", "07", "08", "09", "10"]
 TRIP_URL = "https://data.urbansharing.com/oslobysykkel.no/trips/v1/2025/{month}.csv"
 
-# Weather: Oslo Blindern
+# Weather from Oslo Blindern
 FROST_STATION = "SN18700"
 FROST_ELEMENTS = {
     "air_temperature": "temperature_c",
