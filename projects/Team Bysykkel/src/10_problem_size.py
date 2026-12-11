@@ -1,15 +1,6 @@
-"""Step 10: how big is the problem? (for the service slide)
-
-In the TRAINING months only (April–August): count the open hours where one of the
-50 busiest stations had 0 pickups. A busy station with no pickups in an hour may have
-been empty, so these are hours where a better refill plan could have helped.
-Caution: 0 pickups is not proof of an empty station (it can also be a quiet hour),
-so this is an upper bound on the problem, not a count of empty stations.
-
-The daytime column (07–21) leaves out the early morning, when 0 pickups is normal.
-
-Saved as results/problem_size.csv (one row per month, plus the average).
-"""
+# Step 10: how big is the problem? Open hours with 0 pickups at the 50 busiest stations, training months only.
+# 0 pickups can also just be a quiet hour and not an empty station, so this is an upper bound.
+# Saved as results/problem_size.csv
 from pathlib import Path
 
 import pandas as pd
@@ -28,6 +19,7 @@ def main():
     busy = train[train["station_id"].isin(busiest_stations(train, n=50))]
 
     zero = busy["departures"] == 0
+    # Daytime leaves out the early morning, when 0 pickups is normal
     day = busy["hour"].between(7, 21)
     per_month = pd.DataFrame({
         "station_hours": busy.groupby("month").size(),

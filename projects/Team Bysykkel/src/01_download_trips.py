@@ -1,8 +1,4 @@
-"""Step 1: Download trip data from Oslo Bysykkel (April–October 2025).
-
-Files are saved as data/raw/trips/2025-04.csv etc.
-Files that already exist are not downloaded again.
-"""
+# Step 1: download the trip files from Oslo Bysykkel, April to October 2025
 import requests
 
 from config import TRIPS_DIR, TRIP_MONTHS, TRIP_URL

@@ -1,14 +1,6 @@
-"""Tomorrow's refill plan – the dashboard for Oslo City Bike's operations team.
-
-Pick a day in the test period (September–October 2025) and see the plan the team
-would have got the evening before: how many pickups to expect in the whole city
-(how much), and the 20 stations to refill first (where), with what the weather changes.
-
-Runs from saved files only (no Frost key needed):
-  results/predictions_test.csv, data/processed/station_hour_weather.parquet,
-  results/business_results.csv
-Start it from the project folder with:  streamlit run app/app.py
-"""
+# Dashboard "Tomorrow's refill plan" for the operations team at Oslo City Bike.
+# Pick a day in Sep-Oct 2025 and see the plan they would have got the evening before.
+# Only uses saved files, so no Frost key is needed. Start it with: streamlit run app/app.py
 import sys
 from pathlib import Path
 
@@ -24,13 +16,13 @@ TOP_K = 20
 st.set_page_config(page_title="Tomorrow's refill plan", layout="wide")
 
 
+# Hourly predictions with the weather joined on, same as in step 9
 @st.cache_data
 def load_data():
-    """Hourly predictions with the weather joined on (same as 09_business_numbers.py)."""
     preds = pd.read_csv(ROOT / "results" / "predictions_test.csv")
-    table = pd.read_parquet(ROOT / "data" / "processed" / "station_hour_weather.parquet",
-                            columns=["station_id", "hour_utc", "latitude", "longitude",
-                                     "temperature_c", "precipitation_mm", "wind_speed_ms"])
+    table = pd.read_parquet(ROOT / "data" / "processed" / "station_hour_weather.parquet", columns=[
+        "station_id", "hour_utc", "latitude", "longitude",
+        "temperature_c", "precipitation_mm", "wind_speed_ms"])
     df = add_weather(preds, table).rename(columns={"actual": "departures"})
     rain = rain_day(df)
     biz = pd.read_csv(ROOT / "results" / "business_results.csv", index_col=0)
@@ -48,8 +40,8 @@ dates = sorted(df["date"].unique())
 rain_mm = df.groupby(["date", "hour_utc"])["precipitation_mm"].first().groupby("date").sum()
 typical_error = biz.loc["RF B", "daily_total_error_all"]
 
-# --- Header and day picker -------------------------------------------------------------
-ACCENT = "#ff4b4b"  # the same red as Streamlit's buttons and the figures
+# Header and day picker
+ACCENT = "#ff4b4b"  # same red as in the figures
 st.markdown(f"""<style>
   div[data-testid="stMetric"] {{
     background: #fafafa; border: 1px solid #e6e6e6; border-radius: 10px;
@@ -73,16 +65,17 @@ st.caption("For the operations team at Oslo City Bike. Every evening, the plan s
 left, right = st.columns([1, 2])
 with left:
     show = st.radio("Days", ["All days", "Rainy days", "Dry days"], horizontal=True)
-dates_shown = {"All days": dates,
-               "Rainy days": [d for d in dates if rain[d]],
-               "Dry days": [d for d in dates if not rain[d]]}[show]
+dates_shown = {
+    "All days": dates,
+    "Rainy days": [d for d in dates if rain[d]],
+    "Dry days": [d for d in dates if not rain[d]],
+}[show]
 with right:
-    date = st.selectbox("Plan for", dates_shown,
-                        format_func=lambda d: day_label(d, rain[d], rain_mm[d]))
+    date = st.selectbox("Plan for", dates_shown, format_func=lambda d: day_label(d, rain[d], rain_mm[d]))
 
 day = df[df["date"] == date]
 
-# --- How much: the city total ------------------------------------------------------------
+# How much: the city total
 st.subheader("Expected pickups")
 total_b, total_base, total_real = day["pred_B"].sum(), day["pred_baseline"].sum(), day["departures"].sum()
 c1, c2, c3 = st.columns(3)
@@ -94,15 +87,15 @@ st.markdown(f"""<div class="note-box"><b>Weather:</b> {rain_mm[date]:.1f} mm rai
   The old plan expects <b>{total_base - total_b:+,.0f}</b> pickups compared with model B.</div>""",
             unsafe_allow_html=True)
 
-# --- Where: the 20 stations to refill first ---------------------------------------------
-per_station = (day.groupby(["station_id", "station_name"])
-                  .agg(pred_B=("pred_B", "sum"), pred_A=("pred_A", "sum"),
-                       pred_baseline=("pred_baseline", "sum"), real=("departures", "sum"),
-                       latitude=("latitude", "first"), longitude=("longitude", "first"))
-                  .reset_index())
+# Where: the 20 stations to refill first
+per_station = day.groupby(["station_id", "station_name"]).agg(
+    pred_B=("pred_B", "sum"), pred_A=("pred_A", "sum"),
+    pred_baseline=("pred_baseline", "sum"), real=("departures", "sum"),
+    latitude=("latitude", "first"), longitude=("longitude", "first")).reset_index()
+# Weather effect = B minus A, since the weather is the only difference between them
 per_station["weather_effect"] = per_station["pred_B"] - per_station["pred_A"]
-per_station["weather_effect_pct"] = (100 * per_station["weather_effect"]
-                                     / per_station["pred_A"].where(per_station["pred_A"] > 0))
+per_station["weather_effect_pct"] = (
+    100 * per_station["weather_effect"] / per_station["pred_A"].where(per_station["pred_A"] > 0))
 
 plan = per_station.nlargest(TOP_K, "pred_B").reset_index(drop=True)
 plan.index = plan.index + 1
@@ -114,25 +107,24 @@ st.dataframe(
         "station_name": "Station",
         "pred_B": st.column_config.NumberColumn("Expected pickups (model B)", format="%.0f"),
         "pred_baseline": st.column_config.NumberColumn("Old plan (baseline)", format="%.0f"),
-        "weather_effect": st.column_config.NumberColumn("Weather effect (pickups)", format="%+.0f",
-                                                        help="Model B minus model A: the only "
-                                                             "difference between them is the weather"),
+        "weather_effect": st.column_config.NumberColumn(
+            "Weather effect (pickups)", format="%+.0f",
+            help="Model B minus model A: the only difference between them is the weather"),
         "weather_effect_pct": st.column_config.NumberColumn("Weather effect (%)", format="%+.0f %%"),
     },
     height=(TOP_K + 1) * 35 + 3,
 )
 
-# The weather's biggest effects, over all stations with some demand
+# Biggest weather effects, over all stations with some demand
 effects = per_station[per_station["pred_A"] >= 5].sort_values("weather_effect")
 fmt = lambda rows: ", ".join(f"{r.station_name} ({r.weather_effect:+.0f})" for r in rows.itertuples())
 down, up = effects[effects["weather_effect"] <= -0.5], effects[effects["weather_effect"] >= 0.5]
 parts = [f"Biggest drops: {fmt(down.head(3))}." if len(down) else "No station goes down."]
-parts.append(f"Biggest rises: {fmt(up.tail(3)[::-1])}." if len(up)
-             else "No station goes up because of the weather.")
+parts.append(f"Biggest rises: {fmt(up.tail(3)[::-1])}." if len(up) else "No station goes up because of the weather.")
 st.markdown('<div class="note-box"><b>Weather effect today</b> (model B minus model A). '
             + " ".join(parts) + "</div>", unsafe_allow_html=True)
 
-# --- How good was the plan? and the map -----------------------------------------------------
+# How good was the plan, and the map
 left, right = st.columns([1, 1])
 with left:
     st.subheader("How good was the plan?")
@@ -157,7 +149,7 @@ with right:
     st.map(map_df, latitude="latitude", longitude="longitude", color="color", size="size")
     st.caption("Red: the 20 stations in the plan. Grey: the other stations.")
 
-# --- Uncertainty and control ---------------------------------------------------------------
+# Uncertainty, and the dispatcher makes the final call
 st.info(f"These are estimates. Over September–October, model B's city total was off by about "
         f"**{typical_error:,.0f} pickups a day** on average. The plan uses the observed weather, "
         f"so a real plan from a weather forecast would be a little less accurate. "

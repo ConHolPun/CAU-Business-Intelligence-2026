@@ -1,10 +1,5 @@
-"""Step 3: Check the data.
-
-Looks at duplicates, missing values, time zone and which stations exist.
-Writes the result to:
-  reports/data_check.md   (short report)
-  reports/stations.csv    (all stations with name, location and number of trips)
-"""
+# Step 3: check the data (duplicates, missing values, time zone, stations).
+# Writes reports/data_check.md and reports/stations.csv
 import pandas as pd
 
 from config import LOCAL_TZ, REPORTS_DIR

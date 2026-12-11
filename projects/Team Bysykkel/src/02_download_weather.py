@@ -1,10 +1,5 @@
-"""Step 2: Get hourly weather from Frost (MET Norway) for Oslo Blindern (SN18700).
-
-Needs FROST_CLIENT_ID in the .env file in the project folder.
-Gets one month at a time and saves:
-  data/raw/weather/frost_SN18700_2025-04.json  (raw data, as Frost sends it)
-  data/raw/weather/weather_hourly_raw.csv      (all observations in one table, UTC)
-"""
+# Step 2: hourly weather for Oslo Blindern from the Frost API (MET Norway).
+# Needs FROST_CLIENT_ID in a .env file in the project folder, see .env.example
 import json
 import os
 import sys
@@ -17,8 +12,7 @@ from config import FROST_ELEMENTS, FROST_STATION, ROOT, WEATHER_DIR
 
 FROST_URL = "https://frost.met.no/observations/v0.jsonld"
 
-# Frost uses UTC. 1 April 00:00 Norwegian time = 31 March 22:00 UTC.
-# We get a little extra at each end and cut to the right period later.
+# Frost uses UTC, so we get a bit extra at each end and cut to the period later
 MONTHS_UTC = [
     ("2025-03-31T00:00:00Z", "2025-05-01T00:00:00Z", "2025-04"),
     ("2025-05-01T00:00:00Z", "2025-06-01T00:00:00Z", "2025-05"),

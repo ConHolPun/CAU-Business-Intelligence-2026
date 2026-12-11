@@ -34,7 +34,7 @@ MAE is per station and hour. The baseline MAE on August is 0.855.
 ## Test run (September–October, 30 Nov)
 | Method | MAE | MAE rain | Daily total error | Bias per day |
 |---|---|---|---|---|
-| Baseline | 0.721 | 0.667 | 970 | +650 |
+| Baseline | 0.721 | 0.666 | 970 | +650 |
 | Model A | 0.716 | 0.679 | 1,026 | +859 |
 | Model B | 0.663 | 0.508 | 397 | +168 |
 

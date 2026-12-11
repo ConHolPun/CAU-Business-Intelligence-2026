@@ -1,22 +1,6 @@
-"""Step 8: WEATHER ABLATION. Which weather variable gives model B its gain?
-
-Same setup as 06_models_final.py: train Apr–Aug, predict Sep–Oct once, the same
-rows, features, locked RF settings (results/lag_chosen_settings.json) and random_state.
-Only the weather columns differ between the rows:
-
-  Baseline               average for the same station, weekday and hour
-  A                      Random Forest + lag, no weather
-  A + temperature        A plus temperature_c
-  A + precipitation      A plus precipitation_mm
-  A + wind               A plus wind_speed_ms
-  B                      A plus all three (the main model)
-
-Rain days use the same rule as 06 (≥ 1 mm summed over the opening hours).
-The A and B rows are checked against results/test_results.csv.
-
-Saved as:
-  results/ablation_results.csv
-"""
+# Step 8: weather ablation. Which weather column gives model B its gain?
+# Same setup and settings as step 6, with one weather column at a time added to model A.
+# The Baseline, A and B rows are checked against results/test_results.csv
 import importlib
 import json
 
@@ -28,13 +12,13 @@ from baseline import fit_baseline, predict_baseline
 from metrics import mae, mae_rain_dry, rmse
 from model_prep import FEATURES_A, LAGS, add_lag_features, add_station_features, load_table, split
 
-# Reuse the exact helpers and settings from the final run (file name starts with a digit)
+# Reuse the helpers and settings from step 6
 _final = importlib.import_module("06_models_final")
 RESULTS_DIR, RF_BASE, fit_predict = _final.RESULTS_DIR, _final.RF_BASE, _final.fit_predict
 daily_total_mae, daily_bias, rain_days = _final.daily_total_mae, _final.daily_bias, _final.rain_days
 
 FEATURES_A_LAG = FEATURES_A + LAGS
-# Order inside each list follows FEATURES_B (= FEATURES_A + WEATHER) + LAGS, as in 06
+# Same column order as in step 6
 VARIANTS = {
     "A": FEATURES_A_LAG,
     "A + temperature": FEATURES_A + ["temperature_c"] + LAGS,
@@ -42,7 +26,7 @@ VARIANTS = {
     "A + wind": FEATURES_A + ["wind_speed_ms"] + LAGS,
     "B": _final.FEATURES_B_LAG,
 }
-# Rows in test_results.csv that must match exactly
+# These rows must match test_results.csv exactly
 CHECK = {"Baseline": "Baseline", "A": "RF A", "B": "RF B"}
 
 
@@ -50,11 +34,12 @@ def measures(df, col):
     mae_rain, mae_dry = mae_rain_dry(df, col)
     d_all, d_rain, d_dry = daily_total_mae(df, col)
     b_all, b_rain, b_dry = daily_bias(df, col)
-    return {"MAE": mae(df["departures"], df[col]), "RMSE": rmse(df["departures"], df[col]),
-            "MAE_rain": mae_rain, "MAE_dry": mae_dry,
-            "daily_MAE_all": d_all, "daily_MAE_rain_days": d_rain, "daily_MAE_dry_days": d_dry,
-            "bias_per_day_all": b_all, "bias_per_day_rain_days": b_rain,
-            "bias_per_day_dry_days": b_dry}
+    return {
+        "MAE": mae(df["departures"], df[col]), "RMSE": rmse(df["departures"], df[col]),
+        "MAE_rain": mae_rain, "MAE_dry": mae_dry,
+        "daily_MAE_all": d_all, "daily_MAE_rain_days": d_rain, "daily_MAE_dry_days": d_dry,
+        "bias_per_day_all": b_all, "bias_per_day_rain_days": b_rain, "bias_per_day_dry_days": b_dry,
+    }
 
 
 def main():
@@ -82,7 +67,7 @@ def main():
     print("\nWeather ablation, Sep–Oct (lower is better; bias = predicted − actual per day):")
     print(table.to_string())
 
-    # --- Check: Baseline, A and B must give exactly the same numbers as 06 ---
+    # Baseline, A and B should give exactly the same numbers as step 6
     final = pd.read_csv(RESULTS_DIR / "test_results.csv", index_col="method")
     ok = True
     for ours, theirs in CHECK.items():

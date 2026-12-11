@@ -1,14 +1,5 @@
-"""Step 11: figures for the results slides and the report.
-
-Reads the saved results only (test_results.csv, business_results.csv,
-business_per_day.csv), so it runs in a few seconds. Saved in results/figures/.
-
-  fig1_mae.png                 MAE per method (main measure)
-  fig2_mae_rain_dry.png        MAE in rainy and dry hours
-  fig3_daily_total_error.png   error in the city's total per day, rainy and dry days
-  fig4_daily_totals.png        the city's total pickups per day, real vs baseline vs model B
-  fig5_right_stops.png         right stops per day (of 20), rainy and dry days
-"""
+# Step 11: the five result figures, made from the saved result files only.
+# Saved in results/figures/
 from pathlib import Path
 
 import matplotlib
@@ -22,10 +13,12 @@ import pandas as pd
 RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 FIG_DIR = RESULTS_DIR / "figures"
 
-# One fixed color per method, the same in every figure.
-METHODS = {"Baseline": ("Baseline (old plan)", "#9c9c9c"),
-           "RF A": ("Model A (no weather)", "#257de0"),
-           "RF B": ("Model B (with weather)", "#ff4b4b")}
+# Same color for each method in every figure
+METHODS = {
+    "Baseline": ("Baseline (old plan)", "#9c9c9c"),
+    "RF A": ("Model A (no weather)", "#257de0"),
+    "RF B": ("Model B (with weather)", "#ff4b4b"),
+}
 INK, INK_2, GRID = "#191919", "#666666", "#e5e5e5"
 
 plt.rcParams.update({
@@ -38,8 +31,8 @@ plt.rcParams.update({
 })
 
 
+# values = {method: [one value per group]}
 def grouped_bars(ax, groups, values):
-    """values: {method: [value per group]}. Bars with a small gap between them."""
     x = np.arange(len(groups))
     width = 0.26
     for i, (method, vals) in enumerate(values.items()):
@@ -50,12 +43,11 @@ def grouped_bars(ax, groups, values):
     ax.legend(loc="upper left", bbox_to_anchor=(0, -0.08), ncol=3, fontsize=10)
 
 
+# Bold title with a grey subtitle under it
 def titles(ax, title, subtitle):
-    """Bold title, with a plain grey subtitle under it."""
     ax.set_title(subtitle, fontsize=10.5, fontweight="normal", color=INK_2, pad=8)
-    ax.annotate(title, (0, 1), xycoords="axes fraction", xytext=(0, 26),
-                textcoords="offset points", fontsize=13, fontweight="bold", color=INK,
-                ha="left", va="bottom")
+    ax.annotate(title, (0, 1), xycoords="axes fraction", xytext=(0, 26), textcoords="offset points",
+                fontsize=13, fontweight="bold", color=INK, ha="left", va="bottom")
 
 
 def save(fig, name):
@@ -73,8 +65,7 @@ def main():
 
     # 1. MAE per method
     fig, ax = plt.subplots(figsize=(7, 4.2))
-    ax.bar([METHODS[m][0] for m in METHODS], test["MAE"], 0.55,
-           color=[METHODS[m][1] for m in METHODS])
+    ax.bar([METHODS[m][0] for m in METHODS], test["MAE"], 0.55, color=[METHODS[m][1] for m in METHODS])
     ax.tick_params(axis="x", length=0)
     ax.set_ylabel("MAE (pickups per station and hour)")
     titles(ax, "Model B has the lowest error", "Test months Sep–Oct 2025, lower is better")
@@ -90,13 +81,11 @@ def main():
 
     # 3. Error in the city's total per day
     fig, ax = plt.subplots(figsize=(7, 4.4))
-    grouped_bars(ax, ["All days", "Dry days", "Rainy days"],
-                 {m: [biz.loc[m, f"daily_total_error_{s}"] for s in ("all", "dry_days", "rain_days")]
-                  for m in METHODS})
+    grouped_bars(ax, ["All days", "Dry days", "Rainy days"], {
+        m: [biz.loc[m, f"daily_total_error_{s}"] for s in ("all", "dry_days", "rain_days")] for m in METHODS})
     ax.set_ylabel("Error in pickups per day")
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
-    titles(ax, "With weather, tomorrow's city total is much closer",
-           "Average error per day, lower is better")
+    titles(ax, "With weather, tomorrow's city total is much closer", "Average error per day, lower is better")
     save(fig, "fig3_daily_total_error.png")
 
     # 4. The city's total pickups per day
@@ -104,13 +93,10 @@ def main():
     b = per_day[per_day["method"] == "Baseline"].set_index("date")
     rf_b = per_day[per_day["method"] == "RF B"].set_index("date")
     for day in b.index[b["rain_day"]]:
-        ax.axvspan(day - pd.Timedelta(hours=12), day + pd.Timedelta(hours=12),
-                   color="#dbeafb", lw=0, zorder=0)
+        ax.axvspan(day - pd.Timedelta(hours=12), day + pd.Timedelta(hours=12), color="#dbeafb", lw=0, zorder=0)
     ax.plot(b.index, b["actual_total"], color=INK, lw=2, label="Real pickups")
-    ax.plot(b.index, b["pred_total"], color=METHODS["Baseline"][1], lw=2,
-            label=METHODS["Baseline"][0])
-    ax.plot(rf_b.index, rf_b["pred_total"], color=METHODS["RF B"][1], lw=2,
-            label=METHODS["RF B"][0])
+    ax.plot(b.index, b["pred_total"], color=METHODS["Baseline"][1], lw=2, label=METHODS["Baseline"][0])
+    ax.plot(rf_b.index, rf_b["pred_total"], color=METHODS["RF B"][1], lw=2, label=METHODS["RF B"][0])
     ax.fill_between([], [], color="#dbeafb", label="Rainy day (≥ 1 mm)")
     ax.set_ylabel("Pickups per day")
     ax.set_ylim(bottom=0)
@@ -123,9 +109,8 @@ def main():
 
     # 5. Right stops per day
     fig, ax = plt.subplots(figsize=(7, 4.4))
-    grouped_bars(ax, ["All days", "Dry days", "Rainy days"],
-                 {m: [biz.loc[m, f"right_stops_{s}"] for s in ("all", "dry_days", "rain_days")]
-                  for m in METHODS})
+    grouped_bars(ax, ["All days", "Dry days", "Rainy days"], {
+        m: [biz.loc[m, f"right_stops_{s}"] for s in ("all", "dry_days", "rain_days")] for m in METHODS})
     ax.set_ylim(0, 20)
     ax.set_ylabel("Right stations (of 20)")
     ax.set_yticks([0, 5, 10, 15, 20])

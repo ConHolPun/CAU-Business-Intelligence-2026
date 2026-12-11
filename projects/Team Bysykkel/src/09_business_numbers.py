@@ -1,20 +1,6 @@
-"""Step 9: business numbers for "Tomorrow's refill plan".
-
-Uses the saved test predictions (no model is trained again) and the functions in
-metrics.py, so the results table, the figures and the dashboard all use the same rules.
-
-  Right stops per day   of the 20 stations the plan sends the vans to, how many are
-                        in that day's real top 20 (Precision@20 = right stops / 20)
-  Demand covered        real pickups at the plan's 20 stations / real pickups at the
-                        real top 20 stations
-  Daily total error     how far the forecast of the city's total pickups is from the
-                        real total, and the bias (positive = expected too many)
-All for all test days, rainy days (>= 1 mm) and dry days.
-
-Saved as:
-  results/business_results.csv   one row per method
-  results/business_per_day.csv   one row per method and day (for figures and "days won")
-"""
+# Step 9: the business numbers for Tomorrow's refill plan, from the saved test predictions.
+# Right stops (Precision@20), demand covered and the daily total error, for all, rainy and dry days.
+# Uses the functions in metrics.py, so the tables, figures and dashboard follow the same rules
 from pathlib import Path
 
 import pandas as pd
@@ -25,16 +11,20 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "results"
 TABLE = ROOT / "data" / "processed" / "station_hour_weather.parquet"
 
-METHODS = {"Baseline": "pred_baseline",
-           "RF A": "pred_A", "RF B": "pred_B",
-           "HGB-poisson A": "pred_hgb_A", "HGB-poisson B": "pred_hgb_B"}
+METHODS = {
+    "Baseline": "pred_baseline",
+    "RF A": "pred_A", "RF B": "pred_B",
+    "HGB-poisson A": "pred_hgb_A", "HGB-poisson B": "pred_hgb_B",
+}
 
 
+# Right stops and the daily total error should match Anja's test_results.csv
 def check_against_test_results(summary):
-    """Right stops and the daily total error must match Anja's test_results.csv."""
     anja = pd.read_csv(RESULTS_DIR / "test_results.csv", index_col=0)
-    pairs = {"right_stops_all": "top20_all", "right_stops_rain_days": "top20_rain_days",
-             "daily_total_error_all": "daily_MAE_all", "bias_per_day_all": "bias_per_day_all"}
+    pairs = {
+        "right_stops_all": "top20_all", "right_stops_rain_days": "top20_rain_days",
+        "daily_total_error_all": "daily_MAE_all", "bias_per_day_all": "bias_per_day_all",
+    }
     print("\nCheck against test_results.csv (ours / Anja's):")
     for method in summary.index:
         parts = [f"{ours} {summary.loc[method, ours]:.2f} / {anja.loc[method, theirs]:.2f}"
@@ -44,8 +34,9 @@ def check_against_test_results(summary):
 
 def main():
     preds = pd.read_csv(RESULTS_DIR / "predictions_test.csv")
-    table = pd.read_parquet(TABLE, columns=["station_id", "hour_utc", "latitude", "longitude",
-                                            "temperature_c", "precipitation_mm", "wind_speed_ms"])
+    table = pd.read_parquet(TABLE, columns=[
+        "station_id", "hour_utc", "latitude", "longitude",
+        "temperature_c", "precipitation_mm", "wind_speed_ms"])
     df = add_weather(preds, table).rename(columns={"actual": "departures"})
 
     rain = rain_day(df)
